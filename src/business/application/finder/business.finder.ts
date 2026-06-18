@@ -1,4 +1,5 @@
 import { BusinessRepository } from "src/business/domain/business.repository";
+import { BusinessNotFoundException } from "../exceptions/business-not-found.exception";
 
 export class BusinessFinder {
 
@@ -10,7 +11,7 @@ export class BusinessFinder {
         const business = await this.businessRepository.findById(id);
 
         if(!business){
-            throw new Error('Business not found');
+            throw new BusinessNotFoundException('Business not found');
         }
 
         return business;

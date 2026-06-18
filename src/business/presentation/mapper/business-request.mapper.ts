@@ -1,5 +1,5 @@
 import { CreateBusinessCommand,CreateBusinessCommandProps, UpdateBusinessCommand, UpdateBusinessCommandProps } from "src/business/application/commands";
-import { CreateBusinessDto, UpdateBusinessDto } from "../dto";
+import { CreateBusinessDto, UpdateBusinessDto } from "../dto/request";
 
 export class BusinessRequestMapper {
 

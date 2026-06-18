@@ -4,8 +4,7 @@ import { GetBusinessesUseCase } from '../application/get-businesses.use-case';
 import { CreateBusinessUseCase } from '../application/create-business.use-case';
 import { UpdateBusinessUseCase } from "../application/update-business.use-case";
 
-import { CreateBusinessDto } from "./dto/create-business.dto";
-import { UpdateBusinessDto } from "./dto/update-business.dto";
+import { CreateBusinessDto, UpdateBusinessDto } from "./dto/request";
 import { BusinessRequestMapper } from "./mapper/business-request.mapper";
 import { GetBusinessUseCase } from "../application/get-business.use-case";
 
