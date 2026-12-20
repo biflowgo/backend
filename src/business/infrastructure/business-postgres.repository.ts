@@ -1,10 +1,11 @@
-import { Repository } from "typeorm";
+import { Not, Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 
 import { BusinessRepository } from "../domain/business.repository";
 import { BusinessOrmEntity } from "./typeorm/business.orm-entity";
 import { BusinessEntity } from "../domain/business.entity";
 import { BusinessMapper } from "./mapper/business.mapper";
+import { RecordStatus } from "src/shared/domain/record-status.enum";
 
 export class BusinessPostgresRepository implements BusinessRepository {
 
@@ -14,7 +15,7 @@ export class BusinessPostgresRepository implements BusinessRepository {
     ) {}
 
     async findById(id: string): Promise<BusinessEntity|null> {
-        const business = await this.businessOrm.findOneBy({ id });
+        const business = await this.businessOrm.findOneBy({ id, status: Not(RecordStatus.DELETED) });
 
         if(!business) 
             return null;
@@ -23,7 +24,7 @@ export class BusinessPostgresRepository implements BusinessRepository {
     }
 
     async findAll(): Promise<BusinessEntity[]> {
-       const businesses = await this.businessOrm.find(); 
+       const businesses = await this.businessOrm.findBy({ status: Not(RecordStatus.DELETED) }); 
        return businesses.map( b => BusinessMapper.toDomain(b));
     }
 

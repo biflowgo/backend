@@ -1,3 +1,6 @@
+import { EditableStatus, RecordStatus } from 'src/shared/domain/record-status.enum';
+import { omitUndefined } from 'src/shared/utils/omit-undefined';
+
 export interface BusinessEntityProps {
     id: string,
     name: string,
@@ -5,8 +8,14 @@ export interface BusinessEntityProps {
     address?: string,
     phone?: string,
     email: string,
-    logo?: string
+    logo?: string,
+    status: RecordStatus,
+    deletedAt: Date | null
 }
+
+export type CreateBusinessProps = Omit<BusinessEntityProps, 'status' | 'deletedAt'>;
+
+export type UpdateBusinessProps = Partial<Omit<CreateBusinessProps, 'id'>> & { status?: EditableStatus };
 
 export class BusinessEntity {
 
@@ -14,7 +23,7 @@ export class BusinessEntity {
         public readonly businessEntityProps: BusinessEntityProps
     ){}
 
-    static create(props: BusinessEntityProps): BusinessEntity {
+    static create(props: CreateBusinessProps): BusinessEntity {
         const { id, name, description, address, phone, email, logo } = props;
 
         if(!id){
@@ -29,16 +38,12 @@ export class BusinessEntity {
             throw new Error('Email is required');
         }
 
-        return new BusinessEntity({ id, name, description, address, phone, email, logo });
+        return new BusinessEntity({ id, name, description, address, phone, email, logo, status: RecordStatus.ACTIVE, deletedAt: null });
     }
 
 
-    static update(props: BusinessEntityProps): BusinessEntity {
-        const { id, name, description, address, phone, email, logo } = props;
-
-        if(!id){
-            throw new Error('ID is required');
-        }
+    update(changes: UpdateBusinessProps): BusinessEntity {
+        const { name, email } = changes;
 
         if(name !== undefined && name.trim() === ''){
             throw new Error('Name is required');
@@ -48,10 +53,18 @@ export class BusinessEntity {
             throw new Error('Email is required');
         }
 
-        return new BusinessEntity({ id, name, description, address, phone, email, logo });
+        return new BusinessEntity({ ...this.businessEntityProps, ...omitUndefined(changes) });
     }
 
-    static createFromRegister(props: Omit<BusinessEntityProps, 'id'>): BusinessEntity{
+    delete(): BusinessEntity {
+        return new BusinessEntity({
+            ...this.businessEntityProps,
+            status: RecordStatus.DELETED,
+            deletedAt: new Date()
+        });
+    }
+
+    static createFromRegister(props: Omit<CreateBusinessProps, 'id'>): BusinessEntity{
         const { name, description, address, phone, email, logo } = props;
 
         if(!name){
@@ -66,6 +79,6 @@ export class BusinessEntity {
             throw new Error('Phone is required');
         }
 
-        return new BusinessEntity({ id: crypto.randomUUID(), name, description, address, phone, email, logo });
+        return new BusinessEntity({ id: crypto.randomUUID(), name, description, address, phone, email, logo, status: RecordStatus.ACTIVE, deletedAt: null });
     }
 }
