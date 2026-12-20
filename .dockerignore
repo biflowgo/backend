@@ -1,0 +1,12 @@
+.git
+.gitignore
+.vscode
+.idea
+.env*
+node_modules
+dist
+coverage
+*.log
+*.md
+Dockerfile
+.dockerignore
