@@ -1,9 +1,8 @@
-export class BusinessNotFoundException extends Error {
-    code: number;
+import { EntityNotFoundException } from 'src/shared/domain/entity-not-found.exception';
 
+export class BusinessNotFoundException extends EntityNotFoundException {
     constructor(message: string) {
         super(message);
-        this.code = 404;
         this.name = 'BusinessNotFoundException';
     }
 }

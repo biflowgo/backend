@@ -1,6 +1,5 @@
-import { BusinessEntity, BusinessEntityProps } from '../domain/business.entity';
+import { UpdateBusinessProps } from '../domain/business.entity';
 import { BusinessRepository } from "../domain/business.repository";
-import { UpdateBusinessCommand } from './commands/update-business.command';
 import { BusinessFinder } from './finder/business.finder';
 
 export class UpdateBusinessUseCase {
@@ -10,17 +9,8 @@ export class UpdateBusinessUseCase {
         private readonly businessRepository: BusinessRepository
     ){}
 
-    async execute(updateBusinessCommand: UpdateBusinessCommand): Promise<void> {
-
-        const businessDB = await this.businessFinder.findOneById(updateBusinessCommand.getData().id);
-
-        const businessEntityProps: BusinessEntityProps = {
-            ...businessDB,
-            ...updateBusinessCommand.getData(),
-        };
-
-        const business: BusinessEntity = BusinessEntity.update(businessEntityProps);
-
-        return this.businessRepository.update(business);
+    async execute(id: string, changes: UpdateBusinessProps): Promise<void> {
+        const business = await this.businessFinder.findOneById(id);
+        return this.businessRepository.update(business.update(changes));
     }
 }

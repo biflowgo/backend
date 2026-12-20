@@ -12,6 +12,7 @@ import { IdGenerator } from 'src/core/id/id.generator';
 import { BusinessOrmEntity } from './infrastructure/typeorm/business.orm-entity';
 import { BusinessFinder } from './application/finder/business.finder';
 import { UpdateBusinessUseCase } from './application/update-business.use-case';
+import { DeleteBusinessUseCase } from './application/delete-business.use-case';
 import { GetBusinessUseCase } from './application/get-business.use-case';
 
 @Module({
@@ -50,8 +51,14 @@ import { GetBusinessUseCase } from './application/get-business.use-case';
       provide: UpdateBusinessUseCase,
       useFactory: (businessFinder: BusinessFinder, businessRepository: BusinessRepository) => new UpdateBusinessUseCase(businessFinder, businessRepository),
       inject: [BusinessFinder, BusinessRepository]
+    },
+    {
+      provide: DeleteBusinessUseCase,
+      useFactory: (businessFinder: BusinessFinder, businessRepository: BusinessRepository) => new DeleteBusinessUseCase(businessFinder, businessRepository),
+      inject: [BusinessFinder, BusinessRepository]
     }
 
   ],
+  exports: [BusinessFinder],
 })
 export class BusinessModule {}

@@ -11,7 +11,9 @@ export class BusinessMapper {
                 address: orm.address,
                 phone: orm.phone,
                 email: orm.email,
-                logo: orm.logo
+                logo: orm.logo,
+                status: orm.status,
+                deletedAt: orm.deletedAt
         }
 
        return new BusinessEntity(data);
@@ -26,6 +28,8 @@ export class BusinessMapper {
        orm.phone = domain.businessEntityProps.phone;
        orm.email = domain.businessEntityProps.email;
        orm.logo = domain.businessEntityProps.logo;
+       orm.status = domain.businessEntityProps.status;
+       orm.deletedAt = domain.businessEntityProps.deletedAt;
        return orm;
    }
 }

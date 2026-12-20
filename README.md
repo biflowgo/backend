@@ -34,13 +34,13 @@ npm run start:dev
 
 ## Arquitectura
 
-El proyecto aplica **Clean Architecture + DDD (Domain-Driven Design)**. El módulo `business` es la implementación de referencia; `category` y `product` siguen el mismo patrón a medida que se desarrollan.
+El proyecto aplica **Clean Architecture + DDD (Domain-Driven Design)**. El módulo `business` es la implementación de referencia; `category` y `product` siguen el mismo patrón.
 
 ### Flujo de una petición HTTP
 
 ```
-Request → Controller → RequestMapper → Command → UseCase → Repository (interfaz)
-                                                                ↓
+Request → Controller → UseCase → Repository (interfaz)
+                                     ↓
 Response ← ResponseMapper ← Entity ← Repository (implementación TypeORM)
 ```
 
@@ -50,21 +50,21 @@ Response ← ResponseMapper ← Entity ← Repository (implementación TypeORM)
 src/
 ├── business/          # Módulo de referencia (DDD completo)
 │   ├── presentation/  # Controllers, DTOs, Mappers HTTP
-│   ├── application/   # Use Cases, Commands, Exceptions
+│   ├── application/   # Use Cases, Finder, Exceptions
 │   ├── domain/        # Entities, Repository (interfaz abstracta)
 │   └── infrastructure/ # Implementación TypeORM, ORM Entity, Mapper
 │
-├── category/          # Scaffold (pendiente de implementar)
-├── product/           # Scaffold (pendiente de implementar)
-├── core/              # Módulos transversales (ej: generación de IDs)
-└── shared/            # Guards, filtros, interceptores comunes
+├── category/          # Categorías de cada negocio
+├── product/           # Productos de cada negocio
+├── core/              # Infraestructura transversal (generación de IDs, filtros globales)
+└── shared/            # Piezas reutilizables sin dependencias de NestJS (estado, utilidades)
 ```
 
 ### Descripción de capas
 
 | Capa | Responsabilidad |
 |---|---|
-| **Presentation** | Recibe peticiones HTTP, valida DTOs, mapea a Commands |
+| **Presentation** | Recibe peticiones HTTP, valida DTOs, invoca los casos de uso |
 | **Application** | Orquesta los casos de uso, lanza excepciones de dominio |
 | **Domain** | Entidades con lógica de negocio, interfaz del repositorio |
 | **Infrastructure** | Implementación concreta del repositorio con TypeORM |
@@ -77,13 +77,17 @@ La capa de dominio define la interfaz abstracta del repositorio. La infraestruct
 **Use Cases**
 Cada operación de negocio tiene su propio caso de uso aislado (`CreateBusinessUseCase`, `GetBusinessUseCase`, `UpdateBusinessUseCase`, etc.).
 
-**Command Pattern**
-Objetos livianos que transportan datos del DTO hasta el caso de uso, sin exponer el dominio a la capa de presentación.
-
 **Mapper Pattern**
 Separación entre la representación interna (entidad de dominio) y la respuesta pública. Existen mappers diferenciados según el cliente:
 - `BusinessWebappMapper` — respuesta para la web pública
 - `BusinessBackofficeMapper` — respuesta para el panel de administración
+
+**Estado y eliminación lógica**
+Todos los recursos tienen `status` (`ACTIVE`, `INACTIVE` o `DELETED`) y `deletedAt`.
+- Se crean como `ACTIVE`. `PATCH` solo permite cambiar entre `ACTIVE` e `INACTIVE`.
+- `DELETE` marca el registro como `DELETED` y guarda la fecha en `deletedAt`; la fila se conserva.
+- Los registros eliminados no aparecen en las consultas y responden 404.
+- Eliminar un negocio o una categoría no modifica los registros que dependen de ellos.
 
 **Dependency Injection**
 NestJS gestiona todas las dependencias mediante su sistema de módulos. Los repositorios se inyectan a través de su clase abstracta (inversión de dependencias).
@@ -108,10 +112,11 @@ NestJS gestiona todas las dependencias mediante su sistema de módulos. Los repo
 | Módulo | Estado | Patrón |
 |---|---|---|
 | `business` | Completo | DDD + Clean Architecture |
-| `category` | Scaffold | Pendiente |
-| `product` | Scaffold | Pendiente |
+| `category` | Completo | DDD + Clean Architecture |
+| `product` | Completo | DDD + Clean Architecture |
 | `core/id` | Completo | UUID generation |
-| `shared` | Vacío | Pendiente |
+| `core/filters` | Completo | Convierte las entidades no encontradas en 404 |
+| `shared` | Completo | Estado de los registros y utilidades |
 
 ---
 
