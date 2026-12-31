@@ -80,6 +80,60 @@ Si una base ya tiene las tablas creadas por `synchronize`, la migración inicial
 
 ---
 
+## Versionamiento
+
+Se usa [SemVer](https://semver.org/lang/es/) con un flujo tipo gitflow. `package.json` en `development` contiene siempre la próxima versión.
+
+| Rama | Sale de | Se fusiona en |
+|---|---|---|
+| `feature/*` | `development` | `development` |
+| `release/X.Y.Z` | `development` | `main` y luego `development` |
+| `hotfix/X.Y.Z` | `main` | `main` y luego `development` |
+
+Las GitHub Actions solo se ejecutan en estos casos. Antes de publicar comprueban tipos, tests unitarios y build:
+
+| Evento | Imagen `biflow-backend` |
+|---|---|
+| PR fusionado en `development` | `X.Y.Z-dev.N` y `development` |
+| Push a `release/X.Y.Z` o `hotfix/X.Y.Z` | `X.Y.Z-rc` (se sobrescribe) |
+| PR de release o hotfix fusionado en `main`, tras la aprobación manual | `X.Y.Z` y `latest`; crea el tag `vX.Y.Z` y el GitHub Release |
+
+`N` es el número de ejecución del workflow: siempre sube, pero no se reinicia con cada versión.
+
+### Publicar una release
+
+La versión de la rama debe coincidir con `package.json`.
+
+```bash
+git switch development && git pull
+git switch -c release/1.1.0
+git push -u origin release/1.1.0
+```
+
+1. Sube `development` a la siguiente versión con un PR: `pnpm version 1.2.0 --no-git-tag-version`.
+2. Prueba la imagen `1.1.0-rc`. En la rama release solo van correcciones.
+3. Abre un PR a `main` y fusiónalo con *merge commit*, no con squash.
+4. En Actions, abre la ejecución de `release` y pulsa **Approve and deploy**.
+5. Ejecuta las migraciones antes de desplegar la imagen (ver [Producción](#producción)).
+6. Si la release tuvo correcciones, abre un PR de la misma rama a `development`. Si hay conflicto en `version`, conserva la de `development`.
+
+### Publicar un hotfix
+
+```bash
+git switch main && git pull
+git switch -c hotfix/1.1.1
+pnpm version 1.1.1 --no-git-tag-version
+```
+
+Haz commit de la corrección y de la versión, sube la rama y continúa desde el paso 2 de la release. El PR a `development` es siempre necesario.
+
+### Configuración en GitHub
+
+- **Settings → Environments → `production`**: activa *Required reviewers*. Sin esa regla, el workflow `release` falla antes de publicar.
+- **Settings → Secrets**: `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`.
+
+---
+
 ## Arquitectura
 
 El proyecto aplica **Clean Architecture + DDD (Domain-Driven Design)**. El módulo `business` es la implementación de referencia; `category` y `product` siguen el mismo patrón.

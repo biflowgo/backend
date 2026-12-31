@@ -1,0 +1,93 @@
+name: release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # leer la configuración del entorno
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Resolve version
+        id: version
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          version="$(.github/scripts/release-version.sh "$BRANCH")"
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]]; then
+            echo "::error::El tag v$version ya existe"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Sin revisores obligatorios, GitHub publicaría sin esperar la aprobación.
+      - name: Require manual approval on production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers="$(gh api "repos/$GITHUB_REPOSITORY/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')" || reviewers=0
+          if [[ "$reviewers" != 1 ]]; then
+            echo "::error::Configura 'Required reviewers' en Settings > Environments > production"
+            exit 1
+          fi
+
+  checks:
+    needs: validate
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+  publish:
+    needs: [validate, checks]
+    runs-on: ubuntu-latest
+    environment: production # espera la aprobación de un revisor
+    permissions:
+      contents: write # crear el tag y el release
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/biflow-backend:${{ env.VERSION }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/biflow-backend:latest
+
+      # Al final, para poder relanzar el job si falla la imagen
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: gh release create "v$VERSION" --target "$COMMIT" --title "v$VERSION" --generate-notes
