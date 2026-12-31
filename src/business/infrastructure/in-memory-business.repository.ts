@@ -1,5 +1,6 @@
 import { BusinessEntity } from "../domain/business.entity";
 import { BusinessRepository } from "../domain/business.repository";
+import { RecordStatus } from "src/shared/domain/record-status.enum";
 
 const business1 = BusinessEntity.create({
     id: "some-uuid-1",
@@ -30,15 +31,27 @@ const business3 = BusinessEntity.create({
     logo: "logo3.png"
 });
 
-const businessList: BusinessEntity[] = [business1, business2, business3];
-
 export class InMemoryBusinessRepository implements BusinessRepository {
 
-    async findAll(): Promise<BusinessEntity[]> {
-        return businessList;
+    private readonly businessList: BusinessEntity[] = [business1, business2, business3];
+
+    async findById(id: string): Promise<BusinessEntity | null> {
+        const business = (await this.findAll()).find(b => b.businessEntityProps.id === id);
+        return business || null;
     }
 
-    async save(): Promise<void> {
-        return;
+    async findAll(): Promise<BusinessEntity[]> {
+        return this.businessList.filter(b => b.businessEntityProps.status !== RecordStatus.DELETED);
+    }
+
+    async save(businessEntity: BusinessEntity): Promise<void> {
+        this.businessList.push(businessEntity);
+    }
+
+    async update(businessEntity: BusinessEntity): Promise<void> {
+        const index = this.businessList.findIndex(b => b.businessEntityProps.id === businessEntity.businessEntityProps.id);
+        if (index !== -1) {
+            this.businessList[index] = businessEntity;
+        }
     }
 }
